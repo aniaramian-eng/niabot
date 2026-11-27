@@ -55,8 +55,13 @@ async def on_ready():
     print(f"Logged in as {bot.user}")
 
 @bot.command(name="setsticky")
-async def setsticky(ctx, channel: discord.TextChannel, *, text: str):
-    sticky_data[str(channel.id)] = {"text": text, "message_id": None}
+async def setsticky(ctx, *, text: str):
+    channel = ctx.channel
+
+    channel = ctx.channel
+    sticky_data[str(channel.id)] = ...
+    channel = ctx.channel
+    sticky_data[str(channel.id)] = ...
     save_sticky(sticky_data)
     msg = await channel.send(text)
     sticky_data[str(channel.id)]["message_id"] = msg.id
