@@ -1,5 +1,5 @@
-import 【entity-discord¦canonical_name=discord】
-from 【entity-discord¦canonical_name=discord】.ext import commands
+import discord
+from discord.ext import commands
 import json
 import os
 import threading
@@ -17,7 +17,7 @@ def run_web():
 
 threading.Thread(target=run_web, daemon=True).start()
 
-intents = 【entity-discord¦canonical_name=discord】.Intents.default()
+intents = discord.Intents.default()
 intents.message_content = True
 intents.messages = True
 intents.guilds = True
@@ -55,7 +55,7 @@ async def on_ready():
     print(f"Logged in as {bot.user}")
 
 @bot.command(name="setsticky")
-async def setsticky(ctx, channel: 【entity-discord¦canonical_name=discord】.TextChannel, *, text: str):
+async def setsticky(ctx, channel: discord.TextChannel, *, text: str):
     sticky_data[str(channel.id)] = {"text": text, "message_id": None}
     save_sticky(sticky_data)
     msg = await channel.send(text)
