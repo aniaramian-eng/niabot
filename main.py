@@ -53,6 +53,17 @@ def parse_time(t):
 @bot.event
 async def on_ready():
     print(f"Logged in as {bot.user}")
+    await bot.tree.sync()
+
+@bot.tree.command(name="setsticky", description="Met un message sticky")
+async def slash_setsticky(interaction: discord.Interaction, text: str):
+    channel = interaction.channel
+    sticky_data[str(channel.id)] = {"text": text, "message_id": None}
+    save_sticky(sticky_data)
+    msg = await channel.send(text)
+    sticky_data[str(channel.id)]["message_id"] = msg.id
+    save_sticky(sticky_data)
+    await interaction.response.send_message(f"Sticky mis dans {channel.mention}", ephemeral=True)
 
 @bot.command(name="setsticky")
 async def setsticky(ctx, *, text: str):
