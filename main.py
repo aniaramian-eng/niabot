@@ -1,10 +1,16 @@
-import discord as dc
+import 【entity-discord¦canonical_name=discord】 as dc
 import os, json, asyncio, datetime, random, io
-from discord.ext import commands, tasks
-from discord import app_commands
+from 【entity-discord¦canonical_name=discord】.ext import commands, tasks
+from 【entity-discord¦canonical_name=discord】 import app_commands
 from flask import Flask
 import threading
-from PIL import Image, ImageDraw, ImageFont
+
+# PIL en option - si pas installé, le bot marche quand même
+try:
+    from PIL import Image, ImageDraw, ImageFont
+    HAS_PIL = True
+except:
+    HAS_PIL = False
 
 # --- KEEP ALIVE RENDER ---
 app = Flask(__name__)
@@ -51,6 +57,8 @@ def mix_hex(c1, c2):
     return (r << 16) + (g << 8) + b
 
 def make_welcome_image(name, text, color1, color2):
+    if not HAS_PIL:
+        return None
     W, H = 900, 300
     img = Image.new("RGB", (W, H))
     draw = ImageDraw.Draw(img)
@@ -82,7 +90,7 @@ async def on_ready():
         print(e)
     check_birthdays.start()
 
-# --- 1. STICKY AVEC IMAGE ---
+# --- STICKY AVEC IMAGE ---
 @tree.command(name="setsticky", description="Sticky avec texte + image en option")
 @app_commands.describe(texte="Le texte du sticky", image="Image en option")
 async def setsticky(inter: dc.Interaction, texte: str, image: dc.Attachment = None):
@@ -98,7 +106,7 @@ async def removesticky(inter: dc.Interaction):
 
 @tree.command(name="liststicky", description="Voir les stickys")
 async def liststicky(inter: dc.Interaction):
-    txt = "\n".join([f"<#{k}> : {v.get('texte','')}" for k, v in data["sticky"].items()]) or "Aucun sticky"
+    txt = "\n".join([f"<#{k}> : {v.get('texte','') if isinstance(v, dict) else v}" for k, v in data["sticky"].items()]) or "Aucun sticky"
     await inter.response.send_message(txt, ephemeral=True)
 
 @bot.event
@@ -109,7 +117,6 @@ async def on_message(msg):
     sid = str(msg.channel.id)
     if sid in data["sticky"]:
         s = data["sticky"][sid]
-        # compat ancien format texte seul
         if isinstance(s, str):
             s = {"texte": s, "image": None}
         async for m in msg.channel.history(limit=20):
@@ -148,7 +155,10 @@ async def on_member_join(member):
     ch = member.guild.get_channel(int(cid)) if cid else member.guild.system_channel
     if ch:
         img = make_welcome_image(member.display_name, "BIENVENUE !", 0xFF9EBB, 0xB983FF)
-        await ch.send(f"Bienvenue {member.mention} 💜", file=dc.File(img, filename="bienvenue.png"))
+        if img:
+            await ch.send(f"Bienvenue {member.mention} 💜", file=dc.File(img, filename="bienvenue.png"))
+        else:
+            await ch.send(f"Bienvenue {member.mention} 💜🎉")
 
 @bot.event
 async def on_member_remove(member):
@@ -156,9 +166,12 @@ async def on_member_remove(member):
     ch = member.guild.get_channel(int(cid)) if cid else member.guild.system_channel
     if ch:
         img = make_welcome_image(member.display_name, "AU REVOIR...", 0x6A7BFF, 0x2B2B4A)
-        await ch.send(f"Au revoir {member.display_name} 💜", file=dc.File(img, filename="aurevoir.png"))
+        if img:
+            await ch.send(f"Au revoir {member.display_name} 💜", file=dc.File(img, filename="aurevoir.png"))
+        else:
+            await ch.send(f"Au revoir {member.display_name} 💜")
 
-# --- 2. COULEURS + MIX + REACTIONS #ROLES ---
+# --- COULEURS + MIX + REACTIONS #ROLES ---
 async def give_color_role(member, guild, couleur):
     couleur = couleur.lower()
     if couleur not in COULEURS:
@@ -221,8 +234,7 @@ async def on_raw_reaction_add(payload):
     member = guild.get_member(payload.user_id)
     if not member:
         return
-    emoji = str(payload.emoji)
-    couleur = EMOJI_TO_COULEUR.get(emoji)
+    couleur = EMOJI_TO_COULEUR.get(str(payload.emoji))
     if couleur:
         await give_color_role(member, guild, couleur)
 
@@ -234,15 +246,14 @@ async def on_raw_reaction_remove(payload):
     member = guild.get_member(payload.user_id)
     if not member:
         return
-    emoji = str(payload.emoji)
-    couleur = EMOJI_TO_COULEUR.get(emoji)
+    couleur = EMOJI_TO_COULEUR.get(str(payload.emoji))
     if couleur:
         role = dc.utils.get(guild.roles, name=f"Couleur-{couleur.capitalize()}")
         if role and role in member.roles:
             try: await member.remove_roles(role)
             except: pass
 
-# --- 3. GIVEAWAY AVEC @everyone AU DEBUT + TEMPS ---
+# --- GIVEAWAY AVEC @everyone AU DEBUT + TEMPS ---
 @tree.command(name="giveaway", description="Giveaway avec temps")
 @app_commands.describe(duree="Ex: 10m, 1h, 1d", prix="Le prix", gagnants="Nombre de gagnants")
 async def giveaway(inter: dc.Interaction, duree: str, prix: str, gagnants: int = 1):
