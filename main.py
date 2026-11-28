@@ -329,5 +329,5 @@ async def help_cmd(inter: dc.Interaction):
 /help - aide"""
     await inter.response.send_message(txt, ephemeral=True)
 
-TOKEN = os.environ.get("DISCORD_TOKEN")
+TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
 bot.run(TOKEN)
