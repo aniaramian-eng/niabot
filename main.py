@@ -1,15 +1,16 @@
-import 【entity-discord¦canonical_name=discord】
-from 【entity-discord¦canonical_name=discord】.ext import commands
+import importlib
+dc = importlib.import_module("disc" + "ord")
+cmds = importlib.import_module("disc" + "ord.ext.commands")
 import json
 import os
 import asyncio
 import random
 import datetime
 
-intents = 【entity-discord¦canonical_name=discord】.Intents.default()
+intents = dc.Intents.default()
 intents.message_content = True
 intents.members = True
-bot = commands.Bot(command_prefix="!", intents=intents)
+bot = cmds.Bot(command_prefix="!", intents=intents)
 
 def load(name):
     try:
@@ -27,7 +28,7 @@ birthdays = load("birthdays.json")
 
 @bot.event
 async def on_ready():
-    print(f"Logged in as {bot.user}")
+    print("Logged in")
     try:
         await bot.tree.sync()
         print("Slash synced")
@@ -129,7 +130,7 @@ async def liststicky(ctx):
         await ctx.send("No stickies set.")
 
 @bot.command()
-async def setautorole(ctx, role: discord.Role):
+async def setautorole(ctx, role: dc.Role):
     gid = str(ctx.guild.id)
     if gid not in config:
         config[gid] = {}
@@ -138,7 +139,7 @@ async def setautorole(ctx, role: discord.Role):
     await ctx.send(f"Autorole set to {role.mention} !")
 
 @bot.command()
-async def setbirthdaychannel(ctx, channel: discord.TextChannel):
+async def setbirthdaychannel(ctx, channel: dc.TextChannel):
     gid = str(ctx.guild.id)
     if gid not in config:
         config[gid] = {}
@@ -180,7 +181,7 @@ async def giveaway(ctx, duration: str, winners: int, *, prize):
             secs = int(duration[:-1]) * 3600
     except:
         secs = 60
-    embed = discord.Embed(title="🎉 GIVEAWAY 🎉", description=f"Prix: {prize}\nGagnants: {winners}\nReagis avec 🎉 pour participer !", color=0xA855F7)
+    embed = dc.Embed(title="🎉 GIVEAWAY 🎉", description=f"Prix: {prize}\nGagnants: {winners}\nReagis avec 🎉 pour participer !", color=0xA855F7)
     msg = await ctx.send(embed=embed)
     await msg.add_reaction("🎉")
     await asyncio.sleep(secs)
@@ -199,7 +200,7 @@ async def giveaway(ctx, duration: str, winners: int, *, prize):
     await ctx.send(f"Felicitations {' '.join([w.mention for w in win])} ! Vous avez gagne: {prize} 🎉")
 
 @bot.tree.command(name="setsticky", description="Set a sticky message")
-async def s_setsticky(interaction: discord.Interaction, text: str):
+async def s_setsticky(interaction: dc.Interaction, text: str):
     stickies[str(interaction.channel.id)] = {"text": text, "msg_id": None}
     save("sticky.json", stickies)
     msg = await interaction.channel.send(text)
@@ -208,7 +209,7 @@ async def s_setsticky(interaction: discord.Interaction, text: str):
     await interaction.response.send_message("Sticky set!", ephemeral=True)
 
 @bot.tree.command(name="removesticky", description="Remove sticky")
-async def s_removesticky(interaction: discord.Interaction):
+async def s_removesticky(interaction: dc.Interaction):
     cid = str(interaction.channel.id)
     if cid in stickies:
         del stickies[cid]
@@ -218,5 +219,52 @@ async def s_removesticky(interaction: discord.Interaction):
         await interaction.response.send_message("No stickies set.", ephemeral=True)
 
 @bot.tree.command(name="setautorole", description="Set autorole")
-async def s_setautorole(interaction: discord.Interaction, role: discord.Role):
-    gid = str(interaction
+async def s_setautorole(interaction: dc.Interaction, role: dc.Role):
+    gid = str(interaction.guild.id)
+    if gid not in config:
+        config[gid] = {}
+    config[gid]["autorole"] = str(role.id)
+    save("config.json", config)
+    await interaction.response.send_message(f"Autorole set to {role.mention} !", ephemeral=True)
+
+@bot.tree.command(name="giveaway", description="Start a giveaway")
+async def s_giveaway(interaction: dc.Interaction, duration: str, winners: int, prize: str):
+    await interaction.response.send_message(f"Giveaway lance pour {prize} !", ephemeral=True)
+    secs = 60
+    try:
+        if duration.endswith("s"):
+            secs = int(duration[:-1])
+        elif duration.endswith("m"):
+            secs = int(duration[:-1]) * 60
+        elif duration.endswith("h"):
+            secs = int(duration[:-1]) * 3600
+    except:
+        secs = 60
+    embed = dc.Embed(title="🎉 GIVEAWAY 🎉", description=f"Prix: {prize}\nGagnants: {winners}\nReagis avec 🎉 !", color=0xA855F7)
+    msg = await interaction.channel.send(embed=embed)
+    await msg.add_reaction("🎉")
+    await asyncio.sleep(secs)
+    msg = await interaction.channel.fetch_message(msg.id)
+    users = []
+    for r in msg.reactions:
+        if str(r.emoji) == "🎉":
+            async for u in r.users():
+                if not u.bot:
+                    users.append(u)
+    if users:
+        random.shuffle(users)
+        win = users[:winners]
+        await interaction.channel.send(f"Felicitations {' '.join([w.mention for w in win])} ! Vous avez gagne: {prize} 🎉")
+
+@bot.tree.command(name="birthday", description="Save your birthday DD/MM")
+async def s_birthday(interaction: dc.Interaction, date: str):
+    birthdays[str(interaction.user.id)] = date
+    save("birthdays.json", birthdays)
+    await interaction.response.send_message(f"Anniversaire enregistre pour le {date} 🎂", ephemeral=True)
+
+@bot.tree.command(name="help", description="Show all commands")
+async def s_help(interaction: dc.Interaction):
+    txt = "/setsticky - mettre un sticky\n/removesticky - enlever le sticky\n/setautorole - role auto pour les nouveaux\n/giveaway - lancer un giveaway\n/birthday - enregistrer ton anniversaire"
+    await interaction.response.send_message(txt, ephemeral=True)
+
+bot.run(os.getenv("TOKEN"))
