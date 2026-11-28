@@ -1,7 +1,7 @@
-import 【entity-discord¦canonical_name=discord】 as dc
+import discord as dc
 import os, json, asyncio, datetime, random, io
-from 【entity-discord¦canonical_name=discord】.ext import commands, tasks
-from 【entity-discord¦canonical_name=discord】 import app_commands
+from discord.ext import commands, tasks
+from discord import app_commands
 from flask import Flask
 import threading
 
