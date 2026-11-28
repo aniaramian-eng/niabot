@@ -1,3 +1,4 @@
+import discord
 import discord as dc
 import os, json, asyncio, datetime, random, io
 from discord.ext import commands, tasks
