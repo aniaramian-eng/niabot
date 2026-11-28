@@ -6,6 +6,21 @@ import os
 import asyncio
 import random
 import datetime
+from flask import Flask
+import threading
+
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "NiaBot is online!"
+
+def run_web():
+    import os
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+threading.Thread(target=run_web, daemon=True).start()
 
 intents = dc.Intents.default()
 intents.message_content = True
