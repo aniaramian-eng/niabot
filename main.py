@@ -328,6 +328,75 @@ async def help_cmd(inter: dc.Interaction):
 /schedule - message programmé
 /help - aide"""
     await inter.response.send_message(txt, ephemeral=True)
+    # ---------- GIVEAWAY END + REROLL ----------
+import asyncio
+
+@bot.tree.command(name="giveaway_end", description="Terminer un giveaway tout de suite")
+@discord.app_commands.describe(message_id="L'ID du message du giveaway")
+async def giveaway_end(interaction: discord.Interaction, message_id: str):
+    try:
+        msg_id = int(message_id)
+    except:
+        await interaction.response.send_message("❌ Mets juste le chiffre de l'ID du message.", ephemeral=True)
+        return
+    await interaction.response.send_message("⏳ Je finis le giveaway...", ephemeral=True)
+    try:
+        msg = await interaction.channel.fetch_message(msg_id)
+    except:
+        await interaction.followup.send("❌ Je trouve pas ce message dans ce salon.", ephemeral=True)
+        return
+    # On recupere les gens qui ont reagi 🎉
+    users = []
+    for react in msg.reactions:
+        if str(react.emoji) == "🎉":
+            async for u in react.users():
+                if not u.bot:
+                    users.append(u)
+    if not users:
+        await interaction.followup.send("❌ Personne n'a reagi 🎉, pas de gagnant.", ephemeral=True)
+        return
+    # On essaie de retrouver le nombre de gagnants dans le message
+    gagnants_nb = 1
+    if "Gagnants" in msg.content:
+        try:
+            # Ex : Gagnants : 2
+            import re
+            m = re.search(r"Gagnants.*?(\d+)", msg.content)
+            if m:
+                gagnants_nb = int(m.group(1))
+        except:
+            gagnants_nb = 1
+    import random as _random
+    gagnants = _random.sample(users, min(gagnants_nb, len(users)))
+    mentions = " ".join([g.mention for g in gagnants])
+    await interaction.channel.send(f"🎉 **Giveaway termine !**\n@everyone Felicitations {mentions} ! Vous avez gagne ! 🎉💜")
+
+@bot.tree.command(name="giveaway_reroll", description="Retirer un nouveau gagnant")
+@discord.app_commands.describe(message_id="L'ID du message du giveaway")
+async def giveaway_reroll(interaction: discord.Interaction, message_id: str):
+    try:
+        msg_id = int(message_id)
+    except:
+        await interaction.response.send_message("❌ Mets juste le chiffre de l'ID.", ephemeral=True)
+        return
+    await interaction.response.send_message("⏳ Je retire un nouveau gagnant...", ephemeral=True)
+    try:
+        msg = await interaction.channel.fetch_message(msg_id)
+    except:
+        await interaction.followup.send("❌ Je trouve pas ce message.", ephemeral=True)
+        return
+    users = []
+    for react in msg.reactions:
+        if str(react.emoji) == "🎉":
+            async for u in react.users():
+                if not u.bot:
+                    users.append(u)
+    if not users:
+        await interaction.followup.send("❌ Personne n'a reagi.", ephemeral=True)
+        return
+    import random as _random
+    gagnant = _random.choice(users)
+    await interaction.channel.send(f"🎉 **Nouveau tirage !**\n@everyone Felicitations {gagnant.mention} ! Tu as gagne ! 🎉💜")
 
 TOKEN = os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN")
 bot.run(TOKEN)
